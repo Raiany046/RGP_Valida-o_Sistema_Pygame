@@ -1,8 +1,6 @@
 # Proposta Inicial do Jogo
 
-Este documento deve ser preenchido pelo grupo na etapa inicial do projeto.
-
-A proposta deve apresentar uma ideia simples, clara e viável para ser desenvolvida com **Python e Pygame** dentro do prazo disponível. Consulte o enunciado publicado no Canvas para conhecer o eixo temático e as orientações vigentes.
+Este documento apresenta a proposta do grupo para o projeto final com **Python e Pygame**.
 
 ## 1. Nome provisório do jogo
 
@@ -13,7 +11,7 @@ A proposta deve apresentar uma ideia simples, clara e viável para ser desenvolv
 ## 2. Integrantes do grupo
 
 - Nome 1: Raiany Morais
-- Nome 2: Sávio José Salomão 
+- Nome 2: Sávio José Salomão
 - Nome 3: Charles Oliveira
 
 ## 3. Tema escolhido
@@ -36,25 +34,23 @@ A proposta deve apresentar uma ideia simples, clara e viável para ser desenvolv
 
 **Descrição:**
 
-> Antes de iniciar a partida, uma tela inicial exibe as regras de validação do sistema. Durante o jogo, aparecem na tela fichas cadastrais de usuários (contendo campos como nome, idade e CEP) junto com três opções de decisão: Válido, Inválido e Bloqueado. O jogador controla o sistema de triagem e precisa analisar os dados de cada ficha para tomar a decisão correta, enfrentando o desafio de identificar erros de digitação e tentativas de invasão hacker (como linhas de código inseridas nos campos). O jogo conta com um sistema de pontuação acumulada a cada acerto e exibe uma tela final de desempenho ao término de todos os casos.
+> Antes de iniciar a partida, o jogador escolhe o nível de dificuldade (Fácil, Médio ou Difícil) e vê uma tela com as regras de validação. Durante o jogo, aparecem fichas cadastrais (nome, idade e CEP) junto com três opções: Válido, Inválido e Bloqueado. Há um cronômetro por ficha (tempo definido pela dificuldade). O jogador analisa os dados e toma a decisão; as fichas são embaralhadas e a quantidade varia conforme o nível. Ao final, uma tela mostra o desempenho e a pontuação, com recorde persistente.
 
 ## 6. Objetivo do jogador
 
 **Objetivo:**
 
-> O jogador trabalha como uma IA, validando sistemas de fichas de identidade, o seu objetivo é validar fichas corretas, invalidar fichas com dados errados e bloquear hackers que tentarem invadir o sistema.
-
+> O jogador trabalha como uma IA, validando sistemas de fichas de identidade. Seu objetivo é validar fichas corretas, invalidar fichas com dados errados e bloquear hackers que tentarem invadir o sistema, dentro do tempo limite de cada ficha.
 
 ## 7. Regras principais
 
-- O jogador escolherar entre três opções: valido, invalido e bloqueado. 
-
-- Cada partida receberá uma quantidade de pontos; porém, se validar usuários inválidos, ele não receberá pontos, mas a partida continua e os pontos de usuários válidos vão ser contados. Porém, se o jogador aceitar um hacker, ele perde todos os pontos da partida.
-
-- A partida termina quando os casos acaba.
-
-- Na tela do jogador, antes de ele entrar na partida, aparecerá uma página contendo as regras: só validar usuários com fichas corretas; invalidar usuários com a ficha errada (ou seja, quando no lugar do nome estiverem escritos números, nomes no campo errado ou palavras e nomes errados.); e bloquear usuários em que, no lugar do campo, estiver escrita uma linha de código, por exemplo: if true.
-
+- O jogador escolhe entre três opções: válido, inválido e bloqueado.
+- Cada acerto correto soma pontos; aceitar um hacker zera os pontos da partida (invasão).
+- Erros simples não zeram os pontos, mas impedem o resultado “perfeito”.
+- Existe tempo limite por ficha (15s / 10s / 6s conforme a dificuldade). Se o tempo acabar em ficha de hacker, conta como invasão; caso contrário, marca erro.
+- A quantidade de fichas da rodada depende da dificuldade (5 / 8 / até 12).
+- As fichas são embaralhadas a cada partida.
+- A partida termina quando todas as fichas da rodada forem avaliadas.
 
 ## 8. Condição de vitória
 
@@ -66,36 +62,35 @@ A proposta deve apresentar uma ideia simples, clara e viável para ser desenvolv
 
 **Condição de derrota ou encerramento:**
 
-> A partida é encerrada quando todos os casos da rodada forem avaliados. Se o jogador tiver validado a ficha de algum hacker durante a partida, ocorre falha de segurança, ele perde os pontos acumulados e a tela final exibe: "VOCÊ DEIXOU O SISTEMA SER INVADIDO".
+> A partida é encerrada quando todos os casos da rodada forem avaliados (ou o tempo esgotado neles). Se o jogador tiver validado a ficha de algum hacker (ou deixado o tempo acabar em um hacker), ocorre falha de segurança, os pontos são zerados e a tela final exibe: "VOCÊ DEIXOU O SISTEMA SER INVADIDO".
 
 ## 10. Elementos previstos no jogo
 
-- **Personagem ou elemento principal:** Sistema de Inteligência Artificial de validação (cursor/seletor de decisão controlado pelo jogador).
-- **Obstáculos ou desafios:** Fichas de usuários com dados inconsistentes (erros de digitação) e fichas maliciosas contendo injeção de código de hackers.
-- **Itens ou objetos de interação (se houver):** Fichas cadastrais exibidas na tela e botões/opções de escolha (Válido, Inválido e Bloqueado).
-- **Pontuação, vidas, tempo ou progresso:** Sistema de pontuação por acertos e contador de progresso das fichas analisadas na rodada.
+- **Personagem ou elemento principal:** Sistema de Inteligência Artificial de validação (decisão controlada pelo jogador).
+- **Obstáculos ou desafios:** Fichas com dados inconsistentes e fichas maliciosas (código de hackers); pressão de tempo por ficha.
+- **Itens ou objetos de interação:** Fichas cadastrais e botões de escolha (Válido, Inválido e Bloqueado).
+- **Pontuação, vidas, tempo ou progresso:** Pontuação por acertos, cronômetro por ficha, contador de progresso e três níveis de dificuldade.
 
 ## 11. Controles previstos
 
 **Controles:**
 
-> Escolher uma das opções com as setas direcionais (para cima e para baixo) ou utilizando o mouse, e confirmar a opção apertando a tecla Enter (ou clique do mouse).
+> Interação principal por mouse: clique nos botões das telas (Jogar, escolha de dificuldade, Iniciar, Válido / Inválido / Bloqueado, Jogar novamente).
 
 ## 12. Principais dificuldades esperadas
 
 - Dificuldade 1: Organizar a interface gráfica e o alinhamento dos textos das fichas e botões de forma clara no Pygame.
 - Dificuldade 2: Estruturar a leitura dos casos usando listas e dicionários.
-- Dificuldade 3: Implementar os testes unitários das funções de validação.
+- Dificuldade 3: Implementar os testes unitários das funções de validação e a lógica de tempo/dificuldade.
 
 ## 13. Escopo mínimo para a entrega final
 
 **Escopo mínimo:**
 
-> Uma tela inicial com as regras do jogo, uma tela principal funcional exibindo uma sequência fixa de fichas (carregadas de uma lista ou arquivo), controles pelo teclado/mouse para selecionar entre Válido, Inválido e Bloqueado, cálculo de pontuação e uma tela final apresentando uma das três mensagens de resultado conforme o desempenho do jogador.
+> Tela inicial, seleção de dificuldade, tela de regras, tela principal com sequência de fichas (embaralhadas e limitadas pela dificuldade), cronômetro por ficha, controles por mouse para Válido / Inválido / Bloqueado, cálculo de pontuação, tela final com uma das três mensagens de resultado e gravação de recorde.
 
 ## 14. Possíveis melhorias, caso haja tempo
 
 - Melhoria 1: Adicionar efeitos sonoros para acertos, erros e alerta de invasão hacker.
-- Melhoria 2: Implementar um sistema de ranking salvando as melhores pontuações em arquivo.
-- Melhoria 3: Adicionar um temporizador por ficha ou níveis de dificuldade com dados mais sutis para analisar.
-
+- Melhoria 2: Expandir o sistema de ranking (lista de melhores pontuações).
+- Melhoria 3: Mais fichas e variações de dificuldade com dados mais sutis.

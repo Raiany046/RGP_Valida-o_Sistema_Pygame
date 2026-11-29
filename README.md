@@ -2,86 +2,113 @@
 
 Projeto final da disciplina de Introdução a Algoritmos/Programação, desenvolvido com Python e Pygame.
 
-Este repositório é um template para os grupos da disciplina. A proposta é começar com uma base funcional e evoluir o jogo ao longo do semestre.
+Jogo de triagem e segurança em que o jogador atua como uma IA responsável por validar fichas de cadastro, rejeitar inconsistências e bloquear tentativas de invasão de hackers.
 
 ## Integrantes do grupo
 
 - Raiany Morais
 - Charles Oliveira
-- Sávio José Salomão 
+- Sávio José Salomão
 
 ## Estrutura do projeto
 
 - `main.py`: ponto de entrada da aplicação.
 - `src/`: código-fonte principal do jogo (loop, regras, sprites e dados).
+  - `jogo.py`: loop principal, telas e eventos.
+  - `funcoes.py`: regras de pontuação, tempo, embaralhamento e validação.
+  - `dados.py`: estado inicial, configuração de dificuldades e recorde.
+  - `fichas.py`: lista de fichas de cadastro.
+  - `config.py`: constantes de tela e caminhos.
+  - `sprites.py`: utilitário de recorte de spritesheet.
 - `assets/`: imagens, fontes e sons.
-- `data/`: arquivos persistentes (recorde/ranking).
+- `data/`: arquivos persistentes (recorde).
 - `tests/`: testes unitários com `pytest`.
 - `docs/`: documentação do projeto, incluindo proposta inicial.
 
 ## Descrição do jogo
 
-O jogador atua como uma IA de segurança e triagem, analisando fichas de identidade de usuários em tempo real. O objetivo é aprovar fichas legítimas, rejeitar fichas com dados inconsistentes ou mal preenchidos e bloquear tentativas de ataque de hackers, garantindo a segurança e a confiabilidade do sistema até o fim da rodada.
+O jogador assume o papel de uma IA de segurança e triagem. Em cada partida ele analisa fichas de identidade em tempo real e deve:
 
-O jogo terá um sistema de pontos: se o usuário validar todos os casos da maneira certa, recebe uma quantidade de pontos.
+- **Aprovar** fichas legítimas (dados coerentes de nome, idade e CEP).
+- **Rejeitar** fichas com dados inconsistentes ou mal preenchidos.
+- **Bloquear** tentativas de ataque de hackers (campos contendo código ou valores claramente maliciosos).
 
-No final de cada partida vai aparecer uma tela:
+O objetivo é proteger o sistema até o fim da rodada, acumulando pontos pelos acertos e evitando liberar qualquer hacker.
 
-* Se ele validou da maneira correta, aparecerá: "Você protegeu o sistema e validou da maneira correta".
+### Níveis de dificuldade
 
-* Se validou usuários com erros nas fichas, aparecerá: "Você protegeu o sistema, porém não validou da forma correta".
+| Nível   | Tempo por ficha | Quantidade de fichas |
+|---------|-----------------|----------------------|
+| Fácil   | 15 segundos     | 5                    |
+| Médio   | 10 segundos     | 8                    |
+| Difícil | 6 segundos      | 12 (máximo disponível)|
 
-* Se deixou um hacker invadir o sistema, aparecerá: "VOCÊ DEIXOU O SISTEMA SER INVADIDO".
+As fichas são embaralhadas a cada partida. Se o tempo de uma ficha chegar a zero sem decisão do jogador:
 
+- Em ficha de **hacker**: conta como invasão (pontos zerados).
+- Em qualquer outra: marca erro (partida continua, mas impede resultado "perfeito").
 
 ## Objetivo do jogador
 
-O jogador trabalha como uma IA, validando sistemas de fichas de identidade, o seu objetivo é validar fichas corretas, invalidar fichas com dados errados e bloquear hackers que tentarem invadir o sistema.
+Validar corretamente as fichas: aprovar legítimas, invalidar as com erros e bloquear hackers, sem deixar o sistema ser invadido.
 
 ## Regras do jogo
 
-Liste as principais regras do jogo.
+- O jogador escolhe entre três opções: **Válido**, **Inválido** e **Bloqueado**.
+- Cada acerto correto vale **+10 pontos**.
+- Se o jogador **aceitar um hacker** (escolher Válido em ficha de hacker), ocorre **invasão**: pontos da partida são zerados.
+- Erros simples (classificar incorretamente uma ficha válida ou inválida) **não** zeram os pontos, mas impedem a mensagem de desempenho perfeito.
+- Se o **tempo** de uma ficha acabar:
+  - Hacker → invasão.
+  - Outras → erro.
+- A partida termina quando todas as fichas da rodada forem avaliadas (ou o tempo for esgotado nelas).
+- Antes de começar, o jogador escolhe a dificuldade e vê a tela de regras.
 
-- O jogador escolherar entre três opções: valido, invalido e bloqueado. 
+### Mensagens finais
 
-- Cada partida receberá uma quantidade de pontos; porém, se validar usuários inválidos, ele não receberá pontos, mas a partida continua e os pontos de usuários válidos vão ser contados. Porém, se o jogador aceitar um hacker, ele perde todos os pontos da partida.
-
-- A partida termina quando os casos acaba.
-
-- Na tela do jogador, antes de ele entrar na partida, aparecerá uma página contendo as regras: só validar usuários com fichas corretas; invalidar usuários com a ficha errada (ou seja, quando no lugar do nome estiverem escritos números, nomes no campo errado ou palavras e nomes errados.); e bloquear usuários em que, no lugar do campo, estiver escrita uma linha de código, por exemplo: if true.
+- **Perfeito:** "Você protegeu o sistema e validou da maneira correta"
+- **Com erros (sem invasão):** "Você protegeu o sistema, porém não validou da forma correta"
+- **Invasão:** "VOCÊ DEIXOU O SISTEMA SER INVADIDO"
 
 ## Controles
 
-Informe as teclas ou comandos utilizados no jogo.
-
-- Escolher uma das opções com a seta para baixo, para cima ou utilizando o mouse, e confirmar a opção apertando Enter.
+- **Mouse:** clique nos botões das telas (Jogar, dificuldade, Iniciar, Válido / Inválido / Bloqueado, Jogar novamente).
+- Não há controles de teclado obrigatórios na versão atual; a interação principal é por clique.
 
 ## Como executar o projeto
 
-### 1. Clonar o repositório
+### 1. Dependências
 
 ```bash
-git clone LINK_DO_REPOSITORIO
-cd NOME_DA_PASTA
 pip install -r requirements.txt
+```
+
+### 2. Executar o jogo
+
+A partir da pasta raiz do projeto:
+
+```bash
 python main.py
 ```
 
-## Como executar os testes
+### 3. Executar os testes
 
 ```bash
 python -m pytest
 ```
 
+## Decisões técnicas
+
+- Lógica de regras isolada em `funcoes.py` (avaliação de escolha, tempo esgotado, preparação de rodada).
+- Estado da partida e configuração de dificuldades em `dados.py`.
+- Fichas em lista de dicionários (`fichas.py`), embaralhadas e limitadas por dificuldade a cada partida.
+- Cronômetro por ficha com barra visual e cores (verde → amarelo → vermelho).
+- Recorde salvo em `data/recorde.txt`.
+- Código comentado nas partes principais das regras e do fluxo de telas.
+
 ## Checklist mínimo para entrega
 
-- Preencher este README com nome final, descrição real, regras e controles do jogo.
-- Atualizar `docs/proposta.MD` com a proposta do grupo.
-- Garantir que o jogo executa com `python main.py`.
-- Garantir que os testes passam com `pytest`.
-
-## Observações para os alunos
-
-- Mantenham o código organizado em módulos pequenos e com responsabilidade clara.
-- Comentem partes importantes da lógica, principalmente regras do jogo.
-- Registrem decisões técnicas no README do grupo ao longo do desenvolvimento.
+- [x] Preencher este README com nome final, descrição real, regras e controles do jogo.
+- [x] Atualizar `docs/proposta.MD` com a proposta do grupo.
+- [x] Garantir que o jogo executa com `python main.py`.
+- [x] Garantir que os testes passam com `pytest`.
