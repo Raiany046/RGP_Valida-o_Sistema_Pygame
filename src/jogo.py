@@ -1,8 +1,8 @@
 # jogo.py
 # Loop principal do jogo Firewall.IA
-# Visual moderno: paineis, botoes estilizados e tela de regras clara.
 # Telas: INICIO -> DIFICULDADE -> REGRAS -> JOGO -> FINAL
 
+import os
 import sys
 import pygame
 
@@ -16,81 +16,117 @@ from .funcoes import (
 from .dados import criar_estado_inicial, salvar_recorde, carregar_recorde
 
 
-# ---------- PALETA E HELPERS DE UI ----------
-COR_FUNDO = (12, 16, 28)
-COR_PAINEL = (22, 28, 44)
-COR_PAINEL_BORDA = (55, 70, 100)
-COR_TEXTO = (235, 240, 250)
-COR_TEXTO_SUAVE = (160, 175, 200)
-COR_DESTAQUE = (70, 140, 255)
-COR_VÁLIDO = (46, 180, 110)
-COR_INVÁLIDO = (220, 160, 40)
-COR_BLOQUEADO = (210, 55, 70)
-COR_FACIL = (50, 170, 110)
-COR_MÉDIO = (210, 150, 40)
-COR_DIFÍCIL = (190, 55, 70)
+# Paleta clean: fundo escuro, superficies claras o bastante para ler, acentos pontuais
+BG = (10, 14, 24)
+SURFACE = (18, 24, 38)
+SURFACE_2 = (24, 32, 50)
+BORDA = (48, 60, 88)
+TEXTO = (244, 247, 252)
+SUAVE = (148, 162, 190)
+AZUL = (88, 140, 255)
+VERDE = (52, 199, 142)
+AMARELO = (232, 176, 64)
+VERMELHO = (232, 84, 104)
+BRANCO = (255, 255, 255)
+
+FONT_REG = "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
+FONT_BOLD = "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"
 
 
-def _sombra(superficie, rect, raio=12, offset=4, alpha=60):
-    """Desenha uma sombra suave atras de um retangulo."""
-    sombra = pygame.Surface((rect.width + offset * 2, rect.height + offset * 2), pygame.SRCALPHA)
-    pygame.draw.rect(sombra, (0, 0, 0, alpha), sombra.get_rect(), border_radius=raio)
-    superficie.blit(sombra, (rect.x - offset // 2, rect.y + offset // 2))
+def _fonte(tamanho, bold=False):
+    caminho = FONT_BOLD if bold else FONT_REG
+    if os.path.exists(caminho):
+        return pygame.font.Font(caminho, tamanho)
+    return pygame.font.SysFont("arial", tamanho, bold=bold)
 
 
-def _painel(superficie, rect, cor=COR_PAINEL, borda=COR_PAINEL_BORDA, raio=14):
-    """Painel arredondado com borda e sombra leve."""
-    _sombra(superficie, rect, raio=raio)
+def _painel(superficie, rect, cor=SURFACE, raio=16, borda=BORDA):
+    sombra = pygame.Surface((rect.w + 12, rect.h + 12), pygame.SRCALPHA)
+    pygame.draw.rect(sombra, (0, 0, 0, 70), sombra.get_rect(), border_radius=raio)
+    superficie.blit(sombra, (rect.x - 2, rect.y + 4))
     pygame.draw.rect(superficie, cor, rect, border_radius=raio)
-    pygame.draw.rect(superficie, borda, rect, 2, border_radius=raio)
+    pygame.draw.rect(superficie, borda, rect, 1, border_radius=raio)
 
 
-def _botao(superficie, rect, texto, fonte, cor_fundo, cor_texto=(255, 255, 255), raio=10, hover=False):
-    """Botao moderno com destaque no hover."""
-    cor = tuple(min(255, c + 25) for c in cor_fundo) if hover else cor_fundo
-    _sombra(superficie, rect, raio=raio, offset=3, alpha=50)
-    pygame.draw.rect(superficie, cor, rect, border_radius=raio)
-    pygame.draw.rect(superficie, (255, 255, 255), rect, 1, border_radius=raio)
+def _botao(superficie, rect, texto, fonte, preenchido, cor, hover=False):
+    """Botao preenchido (acao principal) ou contorno (secundario)."""
+    if preenchido:
+        fundo = tuple(min(255, c + (18 if hover else 0)) for c in cor)
+        pygame.draw.rect(superficie, fundo, rect, border_radius=12)
+        cor_texto = (12, 16, 28) if cor == BRANCO else BRANCO
+    else:
+        fundo = (255, 255, 255, 18) if hover else (255, 255, 255, 8)
+        layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(layer, fundo, layer.get_rect(), border_radius=12)
+        pygame.draw.rect(layer, (*cor, 180), layer.get_rect(), 1, border_radius=12)
+        superficie.blit(layer, rect.topleft)
+        cor_texto = TEXTO
+        if texto:
+            render = fonte.render(texto, True, cor_texto)
+            superficie.blit(render, render.get_rect(center=rect.center))
+        return
     if texto:
         render = fonte.render(texto, True, cor_texto)
         superficie.blit(render, render.get_rect(center=rect.center))
 
 
-def _texto_multilinha(superficie, texto, fonte, cor, x, y, largura_max, espaco=22):
-    """Quebra texto em linhas e desenha; retorna altura usada."""
-    palavras = texto.split(" ")
-    linhas = []
-    atual = ""
-    for p in palavras:
-        teste = f"{atual} {p}".strip()
+def _quebrar(texto, fonte, largura_max):
+    palavras = str(texto).split(" ")
+    linhas, atual = [], ""
+    for palavra in palavras:
+        teste = f"{atual} {palavra}".strip()
         if fonte.size(teste)[0] <= largura_max:
             atual = teste
         else:
             if atual:
                 linhas.append(atual)
-            atual = p
+            atual = palavra
     if atual:
         linhas.append(atual)
+    return linhas or [""]
+
+
+def _texto(superficie, texto, fonte, cor, x, y, largura, espaco=22):
+    linhas = _quebrar(texto, fonte, largura)
     for i, linha in enumerate(linhas):
         superficie.blit(fonte.render(linha, True, cor), (x, y + i * espaco))
     return len(linhas) * espaco
+
+
+def _arredondar(imagem, raio):
+    """Recorta a foto com cantos arredondados."""
+    w, h = imagem.get_size()
+    saida = pygame.Surface((w, h), pygame.SRCALPHA)
+    pygame.draw.rect(saida, (255, 255, 255, 255), (0, 0, w, h), border_radius=raio)
+    saida.blit(imagem, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    # A imagem original pode nao ter alpha util; aplica mascara de verdade
+    mascara = pygame.Surface((w, h), pygame.SRCALPHA)
+    pygame.draw.rect(mascara, (255, 255, 255, 255), (0, 0, w, h), border_radius=raio)
+    base = imagem.convert_alpha()
+    base.blit(mascara, (0, 0), special_flags=pygame.BLEND_RGBA_MULT)
+    return base
 
 
 def executar_jogo():
     """Ponto de entrada do loop principal do jogo."""
     pygame.init()
 
-    LARGURA, ALTURA = 800, 600
-    tela = pygame.display.set_mode((LARGURA, ALTURA))
+    largura, altura = 800, 600
+    tela = pygame.display.set_mode((largura, altura))
     pygame.display.set_caption("Firewall.IA")
 
-    # Fundos (usados com overlay escuro para manter a estetica moderna)
-    fundo_inicio = pygame.transform.scale(
-        pygame.image.load("assets/imagens/escritorio/pag1.jpg").convert(), (LARGURA, ALTURA)
-    )
-    fundo_jogo = pygame.transform.scale(
-        pygame.image.load("assets/imagens/escritorio/escritorio.jpg").convert(), (LARGURA, ALTURA)
-    )
+    fundo = pygame.Surface((largura, altura))
+    for y in range(altura):
+        t = y / altura
+        pygame.draw.line(
+            fundo,
+            (int(11 + 8 * t), int(15 + 10 * t), int(26 + 14 * t)),
+            (0, y),
+            (largura, y),
+        )
+    brilho = pygame.Surface((largura, altura), pygame.SRCALPHA)
+    pygame.draw.circle(brilho, (90, 130, 210, 34), (largura // 2, 160), 260)
+    fundo.blit(brilho, (0, 0))
 
     relogio = pygame.time.Clock()
     rodando = True
@@ -98,41 +134,36 @@ def executar_jogo():
 
     estado = criar_estado_inicial()
     fichas_rodada = list(FICHAS)
-    ARQUIVO_RECORDE = "data/recorde.txt"
-    recorde = carregar_recorde(ARQUIVO_RECORDE)
+    arquivo_recorde = "data/recorde.txt"
+    recorde = carregar_recorde(arquivo_recorde)
 
-    # Botoes (posicoes alinhadas ao layout 800x600)
-    btn_jogar = pygame.Rect(275, 420, 250, 52)
-    btn_iniciar = pygame.Rect(275, 520, 250, 48)
-    btn_reiniciar = pygame.Rect(250, 460, 300, 52)
-    btn_facil = pygame.Rect(200, 200, 400, 70)
-    btn_medio = pygame.Rect(200, 290, 400, 70)
-    btn_dificil = pygame.Rect(200, 380, 400, 70)
-    btn_voltar = pygame.Rect(30, 540, 110, 40)
+    btn_jogar = pygame.Rect(250, 408, 300, 50)
+    btn_iniciar = pygame.Rect(250, 536, 300, 46)
+    btn_reiniciar = pygame.Rect(250, 430, 300, 50)
+    btn_facil = pygame.Rect(180, 188, 440, 78)
+    btn_medio = pygame.Rect(180, 282, 440, 78)
+    btn_dificil = pygame.Rect(180, 376, 440, 78)
+    btn_voltar = pygame.Rect(28, 536, 120, 40)
+    btn_valido = pygame.Rect(28, 524, 236, 52)
+    btn_invalido = pygame.Rect(282, 524, 236, 52)
+    btn_bloqueado = pygame.Rect(536, 524, 236, 52)
 
-    # Botoes de decisao no jogo (parte inferior, bem alinhados)
-    btn_valido = pygame.Rect(60, 500, 210, 55)
-    btn_invalido = pygame.Rect(295, 500, 210, 55)
-    btn_bloqueado = pygame.Rect(530, 500, 210, 55)
+    f_logo = _fonte(40, True)
+    f_titulo = _fonte(26, True)
+    f_sub = _fonte(16, True)
+    f_texto = _fonte(16)
+    f_pequena = _fonte(13)
+    f_botao = _fonte(15, True)
+    f_numero = _fonte(22, True)
+    f_label = _fonte(11, True)
 
-    # Fontes
-    fonte_logo = pygame.font.SysFont("Arial", 42, bold=True)
-    fonte_titulo = pygame.font.SysFont("Arial", 26, bold=True)
-    fonte_subtitulo = pygame.font.SysFont("Arial", 18, bold=True)
-    fonte_texto = pygame.font.SysFont("Arial", 16)
-    fonte_texto_b = pygame.font.SysFont("Arial", 16, bold=True)
-    fonte_botao = pygame.font.SysFont("Arial", 18, bold=True)
-    fonte_pequena = pygame.font.SysFont("Arial", 14)
-    fonte_timer = pygame.font.SysFont("Arial", 28, bold=True)
-    fonte_numero = pygame.font.SysFont("Arial", 22, bold=True)
-
-    def carregar_foto_ficha(ficha, tamanho=(110, 110)):
+    def carregar_foto(ficha, tamanho=(128, 128)):
         caminho = ficha.get("imagem", "")
         if not caminho:
             return None
         try:
             img = pygame.image.load(caminho).convert_alpha()
-            return pygame.transform.smoothscale(img, tamanho)
+            return _arredondar(pygame.transform.smoothscale(img, tamanho), 16)
         except (FileNotFoundError, pygame.error):
             return None
 
@@ -140,36 +171,33 @@ def executar_jogo():
         nonlocal estado, fichas_rodada, foto_atual, tela_atual
         estado = criar_estado_inicial(dificuldade)
         fichas_rodada = preparar_rodada(FICHAS, dificuldade)
-        foto_atual = carregar_foto_ficha(fichas_rodada[0]) if fichas_rodada else None
+        foto_atual = carregar_foto(fichas_rodada[0]) if fichas_rodada else None
         tela_atual = "REGRAS"
 
-    foto_atual = carregar_foto_ficha(FICHAS[0]) if FICHAS else None
-    mouse_pos = (0, 0)
+    foto_atual = carregar_foto(FICHAS[0]) if FICHAS else None
+    mouse = (0, 0)
 
-    def desenhar_fundo_com_overlay(imagem, alpha=180):
-        tela.blit(imagem, (0, 0))
-        overlay = pygame.Surface((LARGURA, ALTURA), pygame.SRCALPHA)
-        overlay.fill((8, 12, 24, alpha))
-        tela.blit(overlay, (0, 0))
+    def fundo_tela():
+        tela.blit(fundo, (0, 0))
 
-    def desenhar_barra_tempo(x, y, largura, altura, restante, limite):
-        pygame.draw.rect(tela, (30, 36, 52), (x, y, largura, altura), border_radius=6)
+    def barra_tempo(x, y, w, h, restante, limite):
+        pygame.draw.rect(tela, (12, 16, 28), (x, y, w, h), border_radius=6)
         proporcao = max(0.0, min(1.0, restante / limite)) if limite else 0
-        if proporcao > 0.5:
-            cor = COR_VÁLIDO
-        elif proporcao > 0.25:
-            cor = COR_INVÁLIDO
-        else:
-            cor = COR_BLOQUEADO
-        w = int(largura * proporcao)
-        if w > 0:
-            pygame.draw.rect(tela, cor, (x, y, w, altura), border_radius=6)
-        pygame.draw.rect(tela, COR_PAINEL_BORDA, (x, y, largura, altura), 2, border_radius=6)
+        cor = VERDE if proporcao > 0.5 else AMARELO if proporcao > 0.25 else VERMELHO
+        preenchido = int(w * proporcao)
+        if preenchido > 0:
+            pygame.draw.rect(tela, cor, (x, y, preenchido, h), border_radius=6)
 
-    # ========== LOOP ==========
+    def cartao_nivel(rect, nome, detalhe, cor):
+        hover = rect.collidepoint(mouse)
+        _painel(tela, rect, SURFACE_2 if hover else SURFACE, raio=14)
+        pygame.draw.rect(tela, cor, (rect.x, rect.y + 14, 4, rect.h - 28), border_radius=2)
+        tela.blit(f_sub.render(nome, True, TEXTO), (rect.x + 24, rect.y + 16))
+        tela.blit(f_texto.render(detalhe, True, SUAVE), (rect.x + 24, rect.y + 42))
+
     while rodando:
         dt = relogio.tick(60) / 1000.0
-        mouse_pos = pygame.mouse.get_pos()
+        mouse = pygame.mouse.get_pos()
 
         for evento in pygame.event.get():
             if evento.type == pygame.QUIT:
@@ -178,9 +206,8 @@ def executar_jogo():
             if evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 pos = evento.pos
 
-                if tela_atual == "INICIO":
-                    if btn_jogar.collidepoint(pos):
-                        tela_atual = "DIFICULDADE"
+                if tela_atual == "INICIO" and btn_jogar.collidepoint(pos):
+                    tela_atual = "DIFICULDADE"
 
                 elif tela_atual == "DIFICULDADE":
                     if btn_facil.collidepoint(pos):
@@ -192,10 +219,9 @@ def executar_jogo():
                     elif btn_voltar.collidepoint(pos):
                         tela_atual = "INICIO"
 
-                elif tela_atual == "REGRAS":
-                    if btn_iniciar.collidepoint(pos):
-                        estado["tempo_restante"] = float(estado["tempo_limite"])
-                        tela_atual = "JOGO"
+                elif tela_atual == "REGRAS" and btn_iniciar.collidepoint(pos):
+                    estado["tempo_restante"] = float(estado["tempo_limite"])
+                    tela_atual = "JOGO"
 
                 elif tela_atual == "JOGO":
                     escolha = None
@@ -221,22 +247,20 @@ def executar_jogo():
                         )
                         estado["indice_ficha"] += 1
                         if estado["indice_ficha"] < len(fichas_rodada):
-                            foto_atual = carregar_foto_ficha(fichas_rodada[estado["indice_ficha"]])
+                            foto_atual = carregar_foto(fichas_rodada[estado["indice_ficha"]])
                             estado["tempo_restante"] = float(estado["tempo_limite"])
                         else:
                             if estado["pontos"] > recorde:
                                 recorde = estado["pontos"]
-                                salvar_recorde(ARQUIVO_RECORDE, recorde)
+                                salvar_recorde(arquivo_recorde, recorde)
                             tela_atual = "FINAL"
 
-                elif tela_atual == "FINAL":
-                    if btn_reiniciar.collidepoint(pos):
-                        estado = criar_estado_inicial()
-                        fichas_rodada = list(FICHAS)
-                        foto_atual = carregar_foto_ficha(FICHAS[0]) if FICHAS else None
-                        tela_atual = "INICIO"
+                elif tela_atual == "FINAL" and btn_reiniciar.collidepoint(pos):
+                    estado = criar_estado_inicial()
+                    fichas_rodada = list(FICHAS)
+                    foto_atual = carregar_foto(FICHAS[0]) if FICHAS else None
+                    tela_atual = "INICIO"
 
-        # Atualiza cronometro
         if tela_atual == "JOGO" and estado["indice_ficha"] < len(fichas_rodada):
             estado["tempo_restante"] -= dt
             ficha_atual = fichas_rodada[estado["indice_ficha"]]
@@ -253,294 +277,203 @@ def executar_jogo():
                 estado["houve_erro"] = err
                 estado["indice_ficha"] += 1
                 if estado["indice_ficha"] < len(fichas_rodada):
-                    foto_atual = carregar_foto_ficha(fichas_rodada[estado["indice_ficha"]])
+                    foto_atual = carregar_foto(fichas_rodada[estado["indice_ficha"]])
                     estado["tempo_restante"] = float(estado["tempo_limite"])
                 else:
                     if estado["pontos"] > recorde:
                         recorde = estado["pontos"]
-                        salvar_recorde(ARQUIVO_RECORDE, recorde)
+                        salvar_recorde(arquivo_recorde, recorde)
                     tela_atual = "FINAL"
 
-        # ========== DESENHO ==========
+        # ---------- desenho ----------
         if tela_atual == "INICIO":
-            desenhar_fundo_com_overlay(fundo_inicio, 200)
-
-            card = pygame.Rect(140, 90, 520, 400)
-            _painel(tela, card, raio=18)
-
-            titulo = fonte_logo.render("Firewall.IA", True, COR_TEXTO)
-            tela.blit(titulo, titulo.get_rect(center=(LARGURA // 2, 160)))
-
-            sub = fonte_subtitulo.render("Sistema de triagem e segurança", True, COR_DESTAQUE)
-            tela.blit(sub, sub.get_rect(center=(LARGURA // 2, 210)))
-
-            descricao = (
-                "Você é a IA responsável por validar cadastros. "
-                "Aprove legítimos, rejeite inconsistências e bloqueie hackers."
+            fundo_tela()
+            card = pygame.Rect(160, 78, 480, 400)
+            _painel(tela, card, raio=20)
+            pygame.draw.rect(tela, AZUL, (card.x + 48, card.y + 48, 36, 4), border_radius=2)
+            marca = f_pequena.render("SISTEMA DE TRIAGEM", True, AZUL)
+            tela.blit(marca, (card.x + 48, card.y + 68))
+            tela.blit(f_logo.render("Firewall.IA", True, TEXTO), (card.x + 48, card.y + 100))
+            _texto(
+                tela,
+                "Valide cadastros em tempo real. Aprove quem é legítimo, recuse dados inconsistentes e bloqueie tentativas de invasão.",
+                f_texto,
+                SUAVE,
+                card.x + 48,
+                card.y + 168,
+                384,
+                24,
             )
-            _texto_multilinha(tela, descricao, fonte_texto, COR_TEXTO_SUAVE, 180, 250, 440, 24)
-
-            rec_txt = fonte_pequena.render(f"Recorde atual: {recorde} pts", True, COR_TEXTO_SUAVE)
-            tela.blit(rec_txt, rec_txt.get_rect(center=(LARGURA // 2, 360)))
-
-            _botao(
-                tela, btn_jogar, "JOGAR", fonte_botao, COR_DESTAQUE,
-                hover=btn_jogar.collidepoint(mouse_pos),
+            tela.blit(
+                f_pequena.render(f"Recorde  {recorde} pts", True, SUAVE),
+                (card.x + 48, card.y + 268),
             )
+            _botao(tela, btn_jogar, "Começar", f_botao, True, AZUL, btn_jogar.collidepoint(mouse))
 
         elif tela_atual == "DIFICULDADE":
-            desenhar_fundo_com_overlay(fundo_jogo, 210)
-
-            titulo = fonte_titulo.render("Escolha a dificuldade", True, COR_TEXTO)
-            tela.blit(titulo, titulo.get_rect(center=(LARGURA // 2, 100)))
-            dica = fonte_texto.render("Mais difícil = menos tempo e mais fichas", True, COR_TEXTO_SUAVE)
-            tela.blit(dica, dica.get_rect(center=(LARGURA // 2, 140)))
-
-            niveis = [
-                (btn_facil, "FÁCIL", "15s por ficha  ·  5 fichas", COR_FACIL),
-                (btn_medio, "MÉDIO", "10s por ficha  ·  8 fichas", COR_MÉDIO),
-                (btn_dificil, "DIFÍCIL", "6s por ficha  ·  até 12 fichas", COR_DIFÍCIL),
-            ]
-            for rect, nome, desc, cor in niveis:
-                hover = rect.collidepoint(mouse_pos)
-                _botao(tela, rect, "", fonte_botao, cor, hover=hover)
-                t1 = fonte_botao.render(nome, True, (255, 255, 255))
-                t2 = fonte_pequena.render(desc, True, (255, 255, 255))
-                tela.blit(t1, t1.get_rect(center=(rect.centerx, rect.centery - 12)))
-                tela.blit(t2, t2.get_rect(center=(rect.centerx, rect.centery + 14)))
-
-            _botao(
-                tela, btn_voltar, "Voltar", fonte_texto_b, (50, 55, 75),
-                hover=btn_voltar.collidepoint(mouse_pos),
+            fundo_tela()
+            tela.blit(f_titulo.render("Dificuldade", True, TEXTO), (180, 78))
+            tela.blit(
+                f_texto.render("O tempo e a quantidade de fichas mudam com o nível.", True, SUAVE),
+                (180, 118),
             )
+            cartao_nivel(btn_facil, "Fácil", "15 segundos  ·  5 fichas", VERDE)
+            cartao_nivel(btn_medio, "Médio", "10 segundos  ·  8 fichas", AMARELO)
+            cartao_nivel(btn_dificil, "Difícil", "6 segundos  ·  até 12 fichas", VERMELHO)
+            _botao(tela, btn_voltar, "Voltar", f_botao, False, SUAVE, btn_voltar.collidepoint(mouse))
 
         elif tela_atual == "REGRAS":
-            # Tela de explicacao clara das tres acoes
-            tela.fill(COR_FUNDO)
-
-            titulo = fonte_titulo.render("Como decidir cada ficha", True, COR_TEXTO)
-            tela.blit(titulo, titulo.get_rect(center=(LARGURA // 2, 36)))
-
-            dif_label = estado["dificuldade"].capitalize()
-            info = fonte_pequena.render(
-                f"Dificuldade: {dif_label}  ·  Tempo: {estado['tempo_limite']}s por ficha",
-                True,
-                COR_TEXTO_SUAVE,
+            fundo_tela()
+            tela.blit(f_titulo.render("Como decidir", True, TEXTO), (28, 22))
+            nivel = estado["dificuldade"].capitalize()
+            tela.blit(
+                f_pequena.render(
+                    f"{nivel}   ·   {estado['tempo_limite']}s por ficha",
+                    True,
+                    SUAVE,
+                ),
+                (28, 56),
             )
-            tela.blit(info, info.get_rect(center=(LARGURA // 2, 68)))
 
-            cards = [
-                {
-                    "rect": pygame.Rect(30, 100, 230, 280),
-                    "cor": COR_VÁLIDO,
-                    "titulo": "VÁLIDO",
-                    "linhas": [
-                        "Use quando os dados",
-                        "estiverem corretos e",
-                        "coerentes:",
-                        "",
-                        "• Nome de pessoa real",
-                        "• Idade numérica",
-                        "  razoável",
-                        "• CEP no formato",
-                        "  brasileiro",
-                    ],
-                },
-                {
-                    "rect": pygame.Rect(285, 100, 230, 280),
-                    "cor": COR_INVÁLIDO,
-                    "titulo": "INVÁLIDO",
-                    "linhas": [
-                        "Use quando houver",
-                        "erro ou inconsistência:",
-                        "",
-                        "• Número no lugar",
-                        "  do nome",
-                        "• Campos trocados",
-                        "• País no CEP",
-                        "• Dados sem sentido",
-                        "  (sem ser código)",
-                    ],
-                },
-                {
-                    "rect": pygame.Rect(540, 100, 230, 280),
-                    "cor": COR_BLOQUEADO,
-                    "titulo": "BLOQUEADO",
-                    "linhas": [
-                        "Use só em ataque",
-                        "de hacker:",
-                        "",
-                        "• Código no campo",
-                        "  (if true, return...)",
-                        "• Buffer overflow",
-                        "• Strings de sistema",
-                        "• Tentativa clara",
-                        "  de invasão",
-                    ],
-                },
+            explicacoes = [
+                (VERDE, "Válido", "Libere o cadastro.", "Nome, idade e CEP coerentes, sem nada fora do lugar."),
+                (AMARELO, "Inválido", "Recuse o erro.", "Número no nome, campos trocados, país no CEP ou dado sem sentido."),
+                (VERMELHO, "Bloqueado", "Barre o hacker.", "Código, buffer overflow ou qualquer tentativa clara de invasão."),
             ]
+            for i, (cor, titulo, frase, detalhe) in enumerate(explicacoes):
+                rect = pygame.Rect(28 + i * 252, 92, 240, 268)
+                _painel(tela, rect, raio=16)
+                pygame.draw.circle(tela, cor, (rect.x + 28, rect.y + 34), 7)
+                tela.blit(f_sub.render(titulo, True, TEXTO), (rect.x + 46, rect.y + 24))
+                _texto(tela, frase, f_sub, cor, rect.x + 20, rect.y + 72, 200, 22)
+                _texto(tela, detalhe, f_texto, SUAVE, rect.x + 20, rect.y + 118, 200, 22)
 
-            for c in cards:
-                _painel(tela, c["rect"], raio=14)
-                faixa = pygame.Rect(c["rect"].x + 8, c["rect"].y + 8, c["rect"].width - 16, 36)
-                pygame.draw.rect(tela, c["cor"], faixa, border_radius=8)
-                tit = fonte_botao.render(c["titulo"], True, (255, 255, 255))
-                tela.blit(tit, tit.get_rect(center=faixa.center))
-
-                y = c["rect"].y + 58
-                for linha in c["linhas"]:
-                    if linha == "":
-                        y += 10
-                        continue
-                    cor_l = COR_TEXTO if not linha.startswith("•") else COR_TEXTO_SUAVE
-                    tela.blit(fonte_texto.render(linha, True, cor_l), (c["rect"].x + 16, y))
-                    y += 20
-
-            alerta = fonte_pequena.render(
-                "Atenção: aceitar um hacker (Válido em ficha de hacker) zera seus pontos.",
-                True,
-                COR_BLOQUEADO,
+            aviso = pygame.Rect(28, 372, 744, 100)
+            _painel(tela, aviso, raio=14)
+            tela.blit(f_sub.render("Se errar a gravidade", True, TEXTO), (aviso.x + 20, aviso.y + 16))
+            _texto(
+                tela,
+                "Aceitar um hacker, ou deixar o tempo acabar nele, zera a pontuação. Outros erros não zeram, mas impedem o resultado perfeito.",
+                f_texto,
+                SUAVE,
+                aviso.x + 20,
+                aviso.y + 44,
+                700,
+                20,
             )
-            tela.blit(alerta, alerta.get_rect(center=(LARGURA // 2, 405)))
-
-            dica_tempo = fonte_pequena.render(
-                "Se o tempo acabar em um hacker, também conta como invasão.",
-                True,
-                COR_TEXTO_SUAVE,
-            )
-            tela.blit(dica_tempo, dica_tempo.get_rect(center=(LARGURA // 2, 430)))
-
-            resumo = pygame.Rect(80, 455, 640, 50)
-            _painel(tela, resumo, cor=(18, 24, 38), raio=10)
-            rtxt = fonte_texto_b.render(
-                "Resumo:  Válido = liberar  ·  Inválido = rejeitar erro  ·  Bloqueado = barrar hacker",
-                True,
-                COR_TEXTO,
-            )
-            tela.blit(rtxt, rtxt.get_rect(center=resumo.center))
-
             _botao(
-                tela, btn_iniciar, "COMEÇAR PARTIDA", fonte_botao, COR_DESTAQUE,
-                hover=btn_iniciar.collidepoint(mouse_pos),
+                tela,
+                btn_iniciar,
+                "Começar partida",
+                f_botao,
+                True,
+                AZUL,
+                btn_iniciar.collidepoint(mouse),
             )
 
         elif tela_atual == "JOGO":
-            desenhar_fundo_com_overlay(fundo_jogo, 195)
+            fundo_tela()
 
-            # HUD superior
-            hud = pygame.Rect(20, 16, 760, 58)
-            _painel(tela, hud, raio=12)
-
-            pts = fonte_numero.render(f"{estado['pontos']} pts", True, COR_TEXTO)
-            tela.blit(pts, (40, 30))
-
-            prog = fonte_texto_b.render(
-                f"Ficha {estado['indice_ficha'] + 1} / {len(fichas_rodada)}",
-                True,
-                COR_TEXTO_SUAVE,
+            hud = pygame.Rect(28, 16, 744, 56)
+            _painel(tela, hud, raio=14)
+            tela.blit(f_label.render("PONTOS", True, SUAVE), (48, 24))
+            tela.blit(f_numero.render(str(estado["pontos"]), True, TEXTO), (48, 38))
+            tela.blit(f_label.render("PROGRESSO", True, SUAVE), (180, 24))
+            tela.blit(
+                f_sub.render(
+                    f"{estado['indice_ficha'] + 1}  /  {len(fichas_rodada)}",
+                    True,
+                    TEXTO,
+                ),
+                (180, 40),
             )
-            tela.blit(prog, (180, 34))
+            tela.blit(f_label.render("NÍVEL", True, SUAVE), (340, 24))
+            tela.blit(f_sub.render(estado["dificuldade"].capitalize(), True, TEXTO), (340, 40))
 
-            dif = fonte_pequena.render(
-                estado["dificuldade"].capitalize(), True, COR_TEXTO_SUAVE
-            )
-            tela.blit(dif, (360, 36))
+            tempo_int = max(0, int(estado["tempo_restante"] + 0.999))
+            cor_tempo = VERMELHO if estado["tempo_restante"] <= 3 else AMARELO if estado["tempo_restante"] <= 6 else TEXTO
+            tela.blit(f_label.render("TEMPO", True, SUAVE), (560, 24))
+            barra_tempo(620, 28, 120, 8, estado["tempo_restante"], estado["tempo_limite"])
+            tela.blit(f_sub.render(f"{tempo_int}s", True, cor_tempo), (620, 40))
 
-            tempo_int = max(0, int(estado["tempo_restante"]) + (1 if estado["tempo_restante"] > 0 else 0))
-            if estado["tempo_restante"] <= 3:
-                cor_t = COR_BLOQUEADO
-            elif estado["tempo_restante"] <= 6:
-                cor_t = COR_INVÁLIDO
-            else:
-                cor_t = COR_TEXTO
-            t_render = fonte_timer.render(f"{tempo_int}s", True, cor_t)
-            tela.blit(t_render, (680, 24))
-            desenhar_barra_tempo(520, 48, 150, 12, estado["tempo_restante"], estado["tempo_limite"])
-
-            # Painel da ficha (centro)
             if estado["indice_ficha"] < len(fichas_rodada):
                 ficha = fichas_rodada[estado["indice_ficha"]]
-                card = pygame.Rect(160, 95, 480, 370)
-                _painel(tela, card, raio=16)
-
-                cab = pygame.Rect(180, 112, 440, 36)
-                pygame.draw.rect(tela, (32, 42, 64), cab, border_radius=8)
-                cab_txt = fonte_subtitulo.render("Ficha de Cadastro", True, COR_TEXTO)
-                tela.blit(cab_txt, cab_txt.get_rect(center=cab.center))
+                card = pygame.Rect(28, 86, 744, 414)
+                _painel(tela, card, raio=18)
+                tela.blit(f_label.render("FICHA DE CADASTRO", True, SUAVE), (52, 108))
 
                 if foto_atual:
-                    foto_rect = foto_atual.get_rect(center=(LARGURA // 2, 200))
-                    moldura = foto_rect.inflate(8, 8)
-                    pygame.draw.rect(tela, COR_PAINEL_BORDA, moldura, border_radius=8)
-                    tela.blit(foto_atual, foto_rect)
+                    moldura = foto_atual.get_rect(topleft=(52, 148))
+                    pygame.draw.rect(tela, BORDA, moldura.inflate(2, 2), 1, border_radius=16)
+                    tela.blit(foto_atual, moldura)
 
-                y_dados = 270
-                for label, valor in [
+                campos = [
                     ("NOME", ficha["nome"]),
                     ("IDADE", ficha["idade"]),
                     ("CEP", ficha["cep"]),
-                ]:
-                    lbl = fonte_pequena.render(label, True, COR_DESTAQUE)
-                    tela.blit(lbl, (200, y_dados))
-                    _texto_multilinha(
-                        tela, str(valor), fonte_texto_b, COR_TEXTO, 200, y_dados + 18, 400, 20
-                    )
-                    y_dados += 55
+                ]
+                y = 148
+                for rotulo, valor in campos:
+                    linha = pygame.Rect(210, y, 530, 72)
+                    pygame.draw.rect(tela, (14, 18, 30), linha, border_radius=12)
+                    tela.blit(f_label.render(rotulo, True, AZUL), (linha.x + 16, linha.y + 10))
+                    _texto(tela, str(valor), f_sub, TEXTO, linha.x + 16, linha.y + 32, 490, 20)
+                    y += 84
 
-            # Botoes de acao
-            _botao(
-                tela, btn_valido, "VÁLIDO", fonte_botao, COR_VÁLIDO,
-                hover=btn_valido.collidepoint(mouse_pos),
-            )
-            _botao(
-                tela, btn_invalido, "INVÁLIDO", fonte_botao, COR_INVÁLIDO,
-                hover=btn_invalido.collidepoint(mouse_pos),
-            )
-            _botao(
-                tela, btn_bloqueado, "BLOQUEADO", fonte_botao, COR_BLOQUEADO,
-                hover=btn_bloqueado.collidepoint(mouse_pos),
-            )
+            for rect, rotulo, cor in (
+                (btn_valido, "Válido", VERDE),
+                (btn_invalido, "Inválido", AMARELO),
+                (btn_bloqueado, "Bloqueado", VERMELHO),
+            ):
+                hover = rect.collidepoint(mouse)
+                layer = pygame.Surface(rect.size, pygame.SRCALPHA)
+                pygame.draw.rect(layer, (*cor, 36 if hover else 22), layer.get_rect(), border_radius=12)
+                pygame.draw.rect(layer, cor, layer.get_rect(), 1, border_radius=12)
+                tela.blit(layer, rect.topleft)
+                ponto = pygame.Rect(rect.x + 18, rect.centery - 5, 10, 10)
+                pygame.draw.rect(tela, cor, ponto, border_radius=5)
+                tela.blit(f_botao.render(rotulo, True, TEXTO), (rect.x + 38, rect.centery - 9))
 
         elif tela_atual == "FINAL":
-            tela.fill(COR_FUNDO)
-
-            card = pygame.Rect(120, 100, 560, 380)
-            _painel(tela, card, raio=18)
+            fundo_tela()
+            card = pygame.Rect(140, 90, 520, 420)
+            _painel(tela, card, raio=20)
 
             if estado["houve_invasao"]:
-                cor_msg = COR_BLOQUEADO
-                icone = "!"
+                cor_msg, status = VERMELHO, "Invasão"
             elif estado["houve_erro"]:
-                cor_msg = COR_INVÁLIDO
-                icone = "..."
+                cor_msg, status = AMARELO, "Com ressalvas"
             else:
-                cor_msg = COR_VÁLIDO
-                icone = "OK"
+                cor_msg, status = VERDE, "Protegido"
 
-            pygame.draw.circle(tela, cor_msg, (LARGURA // 2, 170), 36)
-            ic = fonte_subtitulo.render(icone, True, (255, 255, 255))
-            tela.blit(ic, ic.get_rect(center=(LARGURA // 2, 170)))
+            pygame.draw.circle(tela, cor_msg, (largura // 2, 168), 8)
+            st = f_pequena.render(status.upper(), True, cor_msg)
+            tela.blit(st, st.get_rect(center=(largura // 2, 196)))
 
             mensagem = obter_mensagem_final(estado["houve_invasao"], estado["houve_erro"])
-            _texto_multilinha(
-                tela, mensagem, fonte_subtitulo, cor_msg, 160, 230, 480, 26
-            )
+            linhas = _quebrar(mensagem, f_sub, 420)
+            y = 230
+            for linha in linhas:
+                render = f_sub.render(linha, True, TEXTO)
+                tela.blit(render, render.get_rect(center=(largura // 2, y)))
+                y += 26
 
-            placar = fonte_numero.render(
-                f"{estado['pontos']} pontos", True, COR_TEXTO
-            )
-            tela.blit(placar, placar.get_rect(center=(LARGURA // 2, 320)))
-
-            extra = fonte_texto.render(
-                f"Recorde: {recorde}  ·  {estado['dificuldade'].capitalize()}",
+            pontos = f_logo.render(str(estado["pontos"]), True, TEXTO)
+            tela.blit(pontos, pontos.get_rect(center=(largura // 2, 340)))
+            extra = f_pequena.render(
+                f"pontos   ·   recorde {recorde}   ·   {estado['dificuldade']}",
                 True,
-                COR_TEXTO_SUAVE,
+                SUAVE,
             )
-            tela.blit(extra, extra.get_rect(center=(LARGURA // 2, 360)))
-
+            tela.blit(extra, extra.get_rect(center=(largura // 2, 378)))
             _botao(
-                tela, btn_reiniciar, "JOGAR NOVAMENTE", fonte_botao, COR_DESTAQUE,
-                hover=btn_reiniciar.collidepoint(mouse_pos),
+                tela,
+                btn_reiniciar,
+                "Jogar novamente",
+                f_botao,
+                True,
+                AZUL,
+                btn_reiniciar.collidepoint(mouse),
             )
 
         pygame.display.flip()
