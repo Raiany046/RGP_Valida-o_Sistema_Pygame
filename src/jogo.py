@@ -6,14 +6,14 @@ import os
 import sys
 import pygame
 
-from .fichas import FICHAS
-from .funcoes import (
+from fichas import FICHAS
+from funcoes import (
     avaliar_escolha,
     obter_mensagem_final,
     preparar_rodada,
     verificar_tempo_esgotado,
 )
-from .dados import criar_estado_inicial, salvar_recorde, carregar_recorde
+from dados import criar_estado_inicial, salvar_recorde, carregar_recorde
 
 
 # Paleta clean: fundo escuro, superficies claras o bastante para ler, acentos pontuais
@@ -480,3 +480,5 @@ def executar_jogo():
 
     pygame.quit()
     sys.exit()
+if __name__ == "__main__":
+    executar_jogo()

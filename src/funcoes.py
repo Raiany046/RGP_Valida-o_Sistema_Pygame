@@ -3,7 +3,7 @@
 # e verificação de tempo esgotado.
 
 import random
-from .dados import CONFIG_DIFICULDADE
+from dados import CONFIG_DIFICULDADE
 
 # Pontos ganhos por acerto correto
 PONTOS_POR_ACERTO = 10
